@@ -1,0 +1,197 @@
+# Default portable configuration for Foundation Models as Annotation Auditors
+# All paths are relative to the repository root and can be overridden via CLI flags
+# (--data-dir, --output-dir, --manifests-dir, --device, --mlflow).
+
+experiment:
+  name: "foundation-gt-audit"
+  seed: 42
+
+paths:
+  data_dir: "data/OCTA-500"
+  output_dir: "outputs"
+  manifests_dir: "manifests"
+
+# Optional MLflow tracking (disabled by default; enable via CLI `--mlflow` or `enabled: true`)
+mlflow:
+  enabled: false
+  tracking_uri: "sqlite:///outputs/mlflow.db"
+  artifact_location: "outputs/mlruns_artifacts"
+  experiment_name: "Foundation_GT_Audit"
+
+dataset:
+  masks_subdir: "GT_FAZ"
+  tracks:
+    3M:
+      fov_label: "3x3"
+      id_min: 10301
+      id_max: 10500
+      num_scans: 200
+      native_size: [304, 304]
+      fov_mm: [3.0, 3.0]
+      image_subdir: "OCTA-500_3x3_SUP"
+      meta_xlsx: "OCTA-500_3x3.xlsx"
+      clinical_strata_map:
+        NORMAL: "NORMAL"
+        DR: "DR"
+        AMD: "AMD_CNV"
+        CNV: "AMD_CNV"
+      bank_quota_per_stratum:
+        NORMAL: 3
+        DR: 1
+        AMD_CNV: 1
+    6M:
+      fov_label: "6x6"
+      id_min: 10001
+      id_max: 10300
+      num_scans: 300
+      native_size: [400, 400]
+      fov_mm: [6.0, 6.0]
+      image_subdir: "OCTA-500_6x6_SUP"
+      meta_xlsx: "OCTA-500_6x6.xlsx"
+      clinical_strata_map:
+        NORMAL: "NORMAL"
+        OTHERS: "OTHERS"
+        AMD: "AMD"
+        DR: "DR_RVO"
+        RVO: "DR_RVO"
+        CSC: "CSC_CNV"
+        CNV: "CSC_CNV"
+      bank_quota_per_stratum:
+        NORMAL: 1
+        OTHERS: 1
+        AMD: 1
+        DR_RVO: 1
+        CSC_CNV: 1
+
+reference_metric:
+  dsc_weight: 0.5
+  nsd_weight: 0.5
+  nsd_tau_px:
+    3M: 2.0
+    6M: 3.0
+
+partitioning:
+  oof_num_folds: 5
+  tail_exclusion_rate: 0.10
+  num_banks: 3
+  bank_size: 5
+  clean_test_fraction: 0.20
+  clean_cal_total_fraction: 0.25
+
+calibration:
+  k_default: 3.0
+  k_internal: 2.0
+  sensitivity_k_grid: [2.0, 2.5, 3.0, 3.5, 4.0]
+  fallback_quantile: 0.05
+  shift_test_px: [0, 4, 10, 20, 40]
+  temperature_bounds: [0.5, 25.0]
+  roi_prob_threshold: 0.05
+
+corruptions:
+  noise_rates: [0.10, 0.20, 0.30]
+  operators: ["sector_morph", "elastic_contour", "spatial_shift"]
+  target_aref_band: [0.65, 0.80]
+  min_dsc: 0.0
+
+foundation_models:
+  sam2_1_large_1024:
+    display_name: "SAM 2.1 Hiera-Large (1024)"
+    short_label: "SAM2.1-L@1024"
+    family: "SAM 2.1 (Natural Video)"
+    backbone: "Hiera-Large"
+    input_resolution: 1024
+    hf_model_id: "facebook/sam2.1-hiera-large"
+    uniform_tpos_enc: true
+    mask_threshold: 0.0
+    consensus_min_votes: 2
+
+  sam2_1_tiny_1024:
+    display_name: "SAM 2.1 Hiera-Tiny (1024)"
+    short_label: "SAM2.1-T@1024"
+    family: "SAM 2.1 (Natural Video)"
+    backbone: "Hiera-Tiny"
+    input_resolution: 1024
+    hf_model_id: "facebook/sam2.1-hiera-tiny"
+    uniform_tpos_enc: true
+    mask_threshold: 0.0
+    consensus_min_votes: 2
+
+  sam2_1_tiny_512:
+    display_name: "SAM 2.1 Hiera-Tiny (512)"
+    short_label: "SAM2.1-T@512"
+    family: "SAM 2.1 (Natural Video)"
+    backbone: "Hiera-Tiny"
+    input_resolution: 512
+    hf_model_id: "facebook/sam2.1-hiera-tiny"
+    config_file: "configs/sam2.1/sam2.1_hiera_t.yaml"
+    hydra_overrides_extra:
+      - "++model.image_size=512"
+      - "++model.memory_attention.layer.self_attention.feat_sizes=[32,32]"
+      - "++model.memory_attention.layer.cross_attention.feat_sizes=[32,32]"
+    uniform_tpos_enc: true
+    mask_threshold: 0.0
+    consensus_min_votes: 2
+
+  medsam2_tiny_512:
+    display_name: "MedSAM 2 Hiera-Tiny (512)"
+    short_label: "MedSAM2-T@512"
+    family: "MedSAM 2 (Medical 3D/Video)"
+    backbone: "Hiera-Tiny"
+    input_resolution: 512
+    hf_model_id: "wanglab/MedSAM2"
+    hf_filename: "MedSAM2_latest.pt"
+    config_file: "configs/sam2.1/sam2.1_hiera_t.yaml"
+    hydra_overrides_extra:
+      - "++model.image_size=512"
+      - "++model.memory_attention.layer.self_attention.feat_sizes=[32,32]"
+      - "++model.memory_attention.layer.cross_attention.feat_sizes=[32,32]"
+    uniform_tpos_enc: true
+    mask_threshold: 0.0
+    consensus_min_votes: 2
+
+  medsam2_tiny_1024:
+    display_name: "MedSAM 2 Hiera-Tiny (1024)"
+    short_label: "MedSAM2-T@1024"
+    family: "MedSAM 2 (Medical 3D/Video)"
+    backbone: "Hiera-Tiny"
+    input_resolution: 1024
+    hf_model_id: "wanglab/MedSAM2"
+    hf_filename: "MedSAM2_latest.pt"
+    config_file: "configs/sam2.1/sam2.1_hiera_t.yaml"
+    uniform_tpos_enc: true
+    mask_threshold: 0.0
+    consensus_min_votes: 2
+
+auditing:
+  primary_model: "sam2_1_large_1024"
+  flagging_models:
+    - "sam2_1_large_1024"
+    - "sam2_1_tiny_1024"
+    - "medsam2_tiny_512"
+    - "medsam2_tiny_1024"
+
+downstream_ablation:
+  unet_config: "unet2d.yaml"
+  seed: 42
+  noise_rates: [0.10, 0.20, 0.30]
+  primary_k: 3.0
+  include_scenario_d: true
+  scenario_d_k_int: 2.0
+  sensitivity_noise_rate: 0.20
+  sensitivity_k_grid: [2.0, 2.5, 3.0, 3.5, 4.0]
+  optimal_k_by_track:
+    3M: 2.0
+    6M: 2.5
+
+foundation_factorial:
+  models:
+    - "sam2_1_large_1024"
+    - "sam2_1_tiny_1024"
+    - "sam2_1_tiny_512"
+    - "medsam2_tiny_512"
+
+trainpool_zeroshot:
+  models:
+    - "sam2_1_large_1024"
+    - "sam2_1_tiny_1024"
+    - "medsam2_tiny_512"

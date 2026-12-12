@@ -1,0 +1,73 @@
+# 7-Stage 2D U-Net Architecture & Training Configuration (inspired by nnU-Net v2)
+# Used for 5-fold OOF partitioning and downstream remediation ablations.
+
+data:
+  input_size: [384, 384]       # Divisible by 2^6=64; predictions resampled bilinearly to native grid (304 / 400)
+  batch_size: 16
+  num_workers: 4
+  cache_rate: 1.0
+  iterations_per_epoch: 250
+
+augmentation:
+  preset: "nnunet_v2"
+  rotation_prob: 0.2
+  rotation_range_rad: 3.1415926535
+  scale_prob: 0.2
+  scale_range: [0.7, 1.4]
+  gaussian_noise_prob: 0.1
+  gaussian_noise_var: [0.0, 0.1]
+  gaussian_blur_prob: 0.1
+  gaussian_blur_sigma: [0.5, 1.0]
+  brightness_prob: 0.15
+  brightness_range: [0.75, 1.25]
+  contrast_prob: 0.15
+  contrast_range: [-0.25, 0.25]
+  low_res_prob: 0.125
+  low_res_scale: [0.5, 1.0]
+  gamma_inv_prob: 0.1
+  gamma_inv_range: [0.7, 1.5]
+  gamma_prob: 0.3
+  gamma_range: [0.7, 1.5]
+  mirror_prob: 0.5
+
+network:
+  input_channels: 1
+  num_classes: 2
+  n_stages: 7
+  features_per_stage: [32, 64, 128, 256, 512, 512, 512]
+  kernel_sizes: [[3, 3], [3, 3], [3, 3], [3, 3], [3, 3], [3, 3], [3, 3]]
+  strides: [[1, 1], [2, 2], [2, 2], [2, 2], [2, 2], [2, 2], [2, 2]]
+  n_conv_per_stage: [2, 2, 2, 2, 2, 2, 2]
+  n_conv_per_stage_decoder: [2, 2, 2, 2, 2, 2]
+  deep_supervision: true
+  deep_supervision_scales: [1.0, 0.5, 0.25, 0.125, 0.0625, 0.03125]
+  deep_supervision_weights: [0.5161, 0.2581, 0.1290, 0.0645, 0.0323, 0.0]
+  conv_bias: true
+  norm_op: "BatchNorm2d"
+  norm_eps: 1.0e-5
+  norm_affine: true
+  nonlin: "LeakyReLU"
+  nonlin_negative_slope: 0.01
+
+training:
+  compile: true
+  num_epochs: 50
+  optimizer: "SGD"
+  initial_lr: 0.01
+  momentum: 0.99
+  nesterov: true
+  weight_decay: 3.0e-5
+  lr_scheduler: "poly"
+  poly_exponent: 0.9
+  loss_weight_dice: 1.0
+  loss_weight_ce: 1.0
+  batch_dice: true
+  dice_smooth: 1.0e-5
+  ignore_index: 255
+  amp: true
+  amp_dtype: "bfloat16"
+  grad_clip_norm: 12.0
+
+inference:
+  tta: true
+  batch_size: 1

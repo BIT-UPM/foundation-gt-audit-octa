@@ -1,0 +1,24 @@
+# Verified dependency versions used for the manuscript experiments (Python 3.12).
+# Install PyTorch matching your CUDA runtime first if needed: https://pytorch.org/get-started/locally/
+torch==2.11.0
+torchvision==0.26.0
+monai==1.6.2
+numpy==2.5.4
+scipy==1.18.1
+scikit-learn==1.9.1
+scikit-image==0.26.0
+pandas==3.1.1
+openpyxl==3.1.5
+pillow==13.0.0
+pyyaml==6.0.4
+huggingface-hub==2.4.0
+tqdm==4.70.1
+matplotlib==3.11.2
+pytest==9.2.0
+
+# SAM 2.1 / MedSAM 2 video predictor package (install from Meta Research repository):
+# pip install "git+https://github.com/facebookresearch/sam2.git"
+sam2==1.1.0
+
+# Optional experiment tracking (only needed if passing --mlflow):
+# mlflow==3.18.0
